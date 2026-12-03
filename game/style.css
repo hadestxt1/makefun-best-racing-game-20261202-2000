@@ -1,0 +1,333 @@
+/* Apex Drift GP — page chrome, HUD and menus. The race itself is drawn on canvas. */
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #0b1020;
+  color: #f4f6ff;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  margin: 0 auto;
+  top: 50vh;
+  transform: translateY(-50%);
+  background: #101736;
+  box-shadow: 0 0 0 2px #232c52, 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+#race-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+
+#hud { position: absolute; inset: 0; pointer-events: none; }
+
+#hud-left {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  gap: 10px;
+}
+
+.hud-card {
+  background: rgba(8, 12, 30, 0.78);
+  border: 1px solid rgba(140, 160, 255, 0.35);
+  border-radius: 10px;
+  padding: 7px 14px 9px;
+  min-width: 92px;
+  text-align: center;
+}
+
+.hud-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: #9fb0e8;
+}
+
+#lap-value, #pos-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+#lap-card { border-bottom: 3px solid #ffd23f; }
+#pos-card { border-bottom: 3px solid #ff5d73; }
+
+#time-value { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#best-lap { display: block; font-size: 12px; color: #9fb0e8; font-variant-numeric: tabular-nums; }
+
+#hud-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+#minimap {
+  background: rgba(8, 12, 30, 0.78);
+  border: 1px solid rgba(140, 160, 255, 0.35);
+  border-radius: 10px;
+}
+
+#speedo {
+  background: rgba(8, 12, 30, 0.82);
+  border: 1px solid rgba(140, 160, 255, 0.35);
+  border-radius: 12px;
+  padding: 6px 16px 10px;
+  text-align: right;
+  min-width: 190px;
+}
+
+#speed-value {
+  font-size: 52px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: #ffd23f;
+}
+
+#speed-unit { font-size: 14px; color: #9fb0e8; margin-left: 4px; }
+
+#gear-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+
+#gear-value {
+  font-size: 18px;
+  font-weight: 800;
+  background: #232c52;
+  border-radius: 5px;
+  padding: 1px 8px;
+}
+
+#rpm-bar {
+  flex: 1;
+  height: 9px;
+  background: #1a2247;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+#rpm-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #37d67a, #ffd23f 65%, #ff5d73);
+  transition: width 60ms linear;
+}
+
+#banner {
+  position: absolute;
+  top: 16%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 44px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffd23f;
+  text-shadow: 0 3px 0 #7a4d00, 0 6px 22px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+}
+
+#countdown {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 150px;
+  font-weight: 900;
+  color: #ffffff;
+  text-shadow: 0 0 0 #000, 0 8px 0 rgba(0, 0, 0, 0.35), 0 0 60px rgba(255, 210, 63, 0.55);
+}
+
+#wrong-way {
+  position: absolute;
+  bottom: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ff5d73;
+  background: rgba(40, 6, 14, 0.75);
+  border: 1px solid #ff5d73;
+  border-radius: 8px;
+  padding: 5px 16px;
+}
+
+#touch-controls {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+#touch-controls button {
+  pointer-events: auto;
+  background: rgba(8, 12, 30, 0.55);
+  color: #dfe6ff;
+  border: 1px solid rgba(140, 160, 255, 0.4);
+  border-radius: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  padding: 14px 20px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+}
+
+#touch-controls button:active { background: rgba(255, 210, 63, 0.35); }
+#btn-gas { margin-left: auto; border-color: #37d67a; }
+#btn-brake { border-color: #ff5d73; }
+#btn-right { margin-right: auto; margin-left: 8px; }
+
+/* ---------- Menus ---------- */
+
+#title-screen, #results-screen, #pause-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(16, 23, 54, 0.55), rgba(6, 9, 24, 0.88));
+}
+
+#title-kicker {
+  margin: 0;
+  letter-spacing: 0.42em;
+  font-size: 13px;
+  color: #9fb0e8;
+}
+
+#title-screen h1 {
+  margin: 6px 0 4px;
+  font-size: 74px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  font-style: italic;
+  color: #ffffff;
+  text-shadow: 4px 4px 0 #ff5d73, 8px 8px 0 rgba(0, 0, 0, 0.35);
+}
+
+#title-screen h1 span { color: #ffd23f; }
+
+#title-sub { margin: 0 0 18px; font-size: 17px; color: #c9d4ff; max-width: 640px; }
+
+.pick-row { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
+
+.pick-group h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.3em;
+  color: #9fb0e8;
+  text-transform: uppercase;
+}
+
+.pick-card {
+  display: block;
+  width: 250px;
+  margin: 0 auto 8px;
+  text-align: left;
+  background: rgba(13, 19, 44, 0.92);
+  color: #eef1ff;
+  border: 2px solid #2b3768;
+  border-radius: 12px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.pick-card:hover { border-color: #5f73c9; }
+.pick-card.selected { border-color: #ffd23f; background: rgba(43, 36, 10, 0.92); }
+
+.pick-card .pick-name { font-size: 18px; font-weight: 800; display: block; }
+.pick-card .pick-desc { font-size: 12.5px; color: #aebbe9; display: block; margin-top: 2px; }
+.pick-card .pick-stats { font-size: 12px; color: #ffd23f; display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+#start-race, #race-again, #resume-race {
+  margin-top: 16px;
+  font: inherit;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #201600;
+  background: linear-gradient(180deg, #ffe066, #ffb703);
+  border: none;
+  border-radius: 14px;
+  padding: 14px 46px;
+  cursor: pointer;
+  box-shadow: 0 6px 0 #9c6a00, 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+#start-race:hover, #race-again:hover, #resume-race:hover { filter: brightness(1.07); }
+#start-race:active, #race-again:active, #resume-race:active { transform: translateY(3px); box-shadow: 0 3px 0 #9c6a00; }
+
+#controls-help { margin-top: 16px; font-size: 13.5px; color: #9fb0e8; max-width: 760px; line-height: 1.7; }
+#controls-help b { color: #eef1ff; }
+
+#results-screen h2, #pause-screen h2 {
+  margin: 0;
+  font-size: 58px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  color: #ffd23f;
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+#results-sub { margin: 4px 0 14px; color: #c9d4ff; font-size: 16px; }
+
+#results-table {
+  border-collapse: collapse;
+  background: rgba(8, 12, 30, 0.9);
+  border: 1px solid rgba(140, 160, 255, 0.4);
+  border-radius: 12px;
+  overflow: hidden;
+  font-variant-numeric: tabular-nums;
+}
+
+#results-table th, #results-table td { padding: 8px 18px; font-size: 16px; text-align: left; }
+#results-table th { background: #1a2247; color: #9fb0e8; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; }
+#results-table td { border-top: 1px solid rgba(140, 160, 255, 0.18); }
+#results-table tr.player-row td { background: rgba(255, 210, 63, 0.16); font-weight: 800; color: #ffe066; }
+#results-table td.pos { font-weight: 900; font-size: 19px; }
+
+#results-buttons { display: flex; gap: 12px; margin-top: 18px; }
+
+#back-to-title, #quit-to-title {
+  margin-top: 16px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  color: #dfe6ff;
+  background: #232c52;
+  border: 1px solid #46579e;
+  border-radius: 12px;
+  padding: 12px 26px;
+  cursor: pointer;
+}
+
+#results-buttons #race-again, #results-buttons #back-to-title { margin-top: 0; }
